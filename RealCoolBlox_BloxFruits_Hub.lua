@@ -1,4 +1,39 @@
--- RealCoolBlox Blox Fruits Hub
+-- ══════════════════════════════════════════════════════════════
+--  RealCoolBlox — Blox Fruits Hub
+--  Theme: Purple / Grey
+--  Logo:  Realcoolblox_logo_512 (73933652211389)
+-- ══════════════════════════════════════════════════════════════
+
+-- ═══ 1. REBRAND LAYER ═══
+local _realcool_credits = {
+    ["Code4Zaaa"]       = "RealCoolBlox",
+    ["arvyn"]           = "RealCoolBlox",
+    ["scriptpastebin"]  = "RealCoolBlox",
+    ["bloxfruitsnokey"] = "RealCoolBlox",
+}
+local _realcool_httpget = game.HttpGet
+game.HttpGet = function(self, url, ...)
+    local body = _realcool_httpget(self, url, ...)
+    if type(body) == "string" then
+        for old, new in pairs(_realcool_credits) do
+            body = body:gsub(old, new)
+        end
+    end
+    return body
+end
+if rawget(getfenv(), "HttpGet") then
+    local _realcool_bare = HttpGet
+    getfenv().HttpGet = function(url, ...)
+        local body = _realcool_bare(url, ...)
+        if type(body) == "string" then
+            for old, new in pairs(_realcool_credits) do
+                body = body:gsub(old, new)
+            end
+        end
+        return body
+    end
+end
+
 local lib, tbl
 
 do
@@ -8,8 +43,126 @@ do
     local v = lib:CreateWindow({
         Title = "RealCoolBlox",
         Subtitle = "Blox Fruit Script",
-        Image = "rbxassetid://5009915795",
+        Image = "rbxassetid://73933652211389",
     })
+
+    -- ═══ 2. UI MODIFICATIONS (THEME, TITLE, LOGO) ═══
+    task.spawn(function()
+        local THEME = {
+            accent      = Color3.fromRGB(139, 92, 246),   -- #8B5CF6 purple
+            bg          = Color3.fromRGB(20, 20, 22),     -- #141416 dark grey
+            panel       = Color3.fromRGB(35, 35, 38),     -- #232326 medium grey
+            text        = Color3.fromRGB(235, 235, 240),  -- #EBEBF0 off-white
+        }
+
+        local function is_yellowish(c) return c.R > 0.65 and c.G > 0.55 and c.B < 0.35 end
+        local function is_near_black(c) return c.R < 0.15 and c.G < 0.15 and c.B < 0.15 end
+        local function is_whiteish(c) return c.R > 0.85 and c.G > 0.85 and c.B > 0.85 end
+        
+        local function remap(c)
+            if is_yellowish(c) then return THEME.accent end
+            if is_near_black(c) then return THEME.bg end
+            if is_whiteish(c) then return THEME.text end
+            return c
+        end
+
+        local TITLE_NAME_HINTS = { "title", "header", "subtitle" }
+        local function color_title(obj)
+            pcall(function()
+                if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
+                local nm = tostring(obj.Name or ""):lower()
+                for _, hint in ipairs(TITLE_NAME_HINTS) do
+                    if nm:find(hint, 1, true) then
+                        obj.TextColor3 = THEME.accent
+                        return
+                    end
+                end
+                if obj.TextSize and obj.TextSize >= 20 and obj.Font ~= Enum.Font.SourceSans then
+                    obj.TextColor3 = THEME.accent
+                end
+            end)
+        end
+
+        local MY_LOGO = "rbxassetid://73933652211389"
+        local BANANA_NAME_HINTS = { "banana", "cat", "logo", "icon", "mascot" }
+        local function is_banana_logo(obj)
+            if not (obj:IsA("ImageLabel") or obj:IsA("ImageButton")) then return false end
+            local img = tostring(obj.Image or ""):lower()
+            local nm  = tostring(obj.Name or ""):lower()
+            for _, hint in ipairs(BANANA_NAME_HINTS) do
+                if nm:find(hint, 1, true) or img:find(hint, 1, true) then return true end
+            end
+            return false
+        end
+
+        local function process_instance(obj)
+            pcall(function()
+                -- Theme
+                if obj:IsA("Frame") or obj:IsA("ScrollingFrame") or obj:IsA("TextButton") then
+                    if obj.BackgroundColor3 then obj.BackgroundColor3 = remap(obj.BackgroundColor3) end
+                end
+                if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+                    if obj.TextColor3 then obj.TextColor3 = remap(obj.TextColor3) end
+                end
+                if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+                    if obj.ImageColor3 then obj.ImageColor3 = remap(obj.ImageColor3) end
+                end
+                if obj:IsA("UIStroke") then obj.Color = remap(obj.Color) end
+                if obj:IsA("UIGradient") then
+                    local kp = obj.Color.Keypoints
+                    obj.Color = ColorSequence.new(remap(kp[1].Value), remap(kp[#kp].Value))
+                end
+                if obj:IsA("Frame") and obj.Size.Y.Scale < 0.1 and obj.Size.X.Scale < 0.2 then
+                    if is_yellowish(obj.BackgroundColor3) then obj.BackgroundColor3 = THEME.accent end
+                end
+
+                -- Title Color
+                color_title(obj)
+
+                -- Logo Swap
+                if is_banana_logo(obj) then
+                    obj.Image = MY_LOGO
+                    obj.ScaleType = Enum.ScaleType.Fit
+                    obj.ImageTransparency = 0
+                    if obj.Size.X.Offset < 28 or obj.Size.Y.Offset < 28 then obj.Size = UDim2.new(0, 28, 0, 28) end
+                end
+            end)
+        end
+
+        local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+        local target
+        for _, gui in ipairs(pg:GetChildren()) do
+            if gui:IsA("ScreenGui") and (gui.Name:find("RealCoolBlox") or gui.Name:find("Banana") or gui.Name:find("Hub") or gui.Name:find("Window")) then
+                target = gui; break
+            end
+        end
+        if not target then
+            local newest, t = nil, 0
+            for _, gui in ipairs(pg:GetChildren()) do
+                if gui:IsA("ScreenGui") and gui.CreationTime > t then t = gui.CreationTime; newest = gui end
+            end
+            target = newest
+        end
+
+        if target then
+            for _, d in ipairs(target:GetDescendants()) do process_instance(d) end
+            target.DescendantAdded:Connect(function(d) task.wait(); process_instance(d) end)
+        end
+        
+        task.wait(0.5)
+        for _, gui in ipairs(pg:GetChildren()) do
+            if gui:IsA("ScreenGui") and gui ~= target then
+                for _, d in ipairs(gui:GetDescendants()) do
+                    if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.Name:lower():find("toggle", 1, true) then
+                        for _, inst in ipairs(gui:GetDescendants()) do process_instance(inst) end
+                        gui.DescendantAdded:Connect(function(inst) task.wait(); process_instance(inst) end)
+                        break
+                    end
+                end
+            end
+        end
+    end)
+    -- ═══ END UI MODIFICATIONS ═══
 
     tbl = {
         Info = v:AddTab("Info And Status"),
@@ -38,7 +191,7 @@ do
             setclipboard("https://discord.gg/SE3Fg6nfWD")
 
             game:GetService("StarterGui"):SetCore("SendNotification", {
-                Title = "Discord Community",
+                Title = "RealCoolBlox Community",
                 Text = "Link discord copied successfully!",
                 Duration = 5,
             })
@@ -3731,1398 +3884,4 @@ GRP_Combat_Combat_AimBot:AddToggle("Spectate_Select_Players", {
             until not SpectatePlys
 
             if plr and plr.Character and plr.Character:FindFirstChild("Humanoid") then
-                workspace.Camera.CameraSubject = plr.Character.Humanoid
-            end
-        end)
-    end,
-})
-
-GRP_Combat_Combat_AimBot:AddDropdown("Select_Aim_Method", {
-    Text = "Select Aim Method",
-    Values = {"Aim Player", "Nearest Aim"},
-    Default = 1,
-    Callback = function(arg)
-        ABmethod = arg
-    end,
-})
-
-GRP_Combat_Combat_AimBot:AddToggle("Aimbot_Method_Skills", {
-    Text = "Aimbot Method Skills",
-    Default = false,
-    Callback = function(aimMethod)
-        _G.AimMethod = aimMethod
-    end,
-})
-
-GRP_Combat_Combat_AimBot:AddToggle("Aimbot_Camera_Closet_Players", {
-    Text = "Aimbot Camera Closet Players",
-    Default = false,
-    Callback = function(aimCam)
-        _G.AimCam = aimCam
-    end,
-})
-
-local v18 = tbl.Combat:AddLeftGroupbox("Quests Players")
-GRP_Combat_Quests_Players = v18
-
-GRP_Combat_Quests_Players:AddButton({
-    Text = "Get player quests",
-    Func = function()
-        pcall(function()
-            replicated.Remotes.CommF_:InvokeServer("PlayerHunter")
-        end)
-    end,
-})
-
-GRP_Combat_Quests_Players:AddToggle("Auto_Get_PlayerQuest", {
-    Text = "Auto Get PlayerQuest",
-    Default = false,
-    Callback = function(autoReceivePlayerQuest)
-        _G.AutoReceivePlayerQuest = autoReceivePlayerQuest
-    end,
-})
-
-GRP_Combat_Quests_Players:AddToggle("Auto_Kill_Player_Quest", {
-    Text = "Auto Kill Player Quest",
-    Default = false,
-    Callback = function(autoPlayerHunter)
-        _G.AutoPlayerHunter = autoPlayerHunter
-
-        if not autoPlayerHunter then
-            Useskill = false
-        end
-    end,
-})
-
-GRP_Combat_Quests_Players:AddToggle("Auto_Enable_PvP", {
-    Text = "Auto Enable PvP",
-    Default = false,
-    Callback = function(autoPvP)
-        _G.AutoPvP = autoPvP
-    end,
-})
-
-GRP_Combat_Quests_Players:AddToggle("Auto_Safe_Mode", {
-    Text = "Auto Safe Mode",
-    Default = false,
-    Callback = function(safeMode)
-        _G.SafeMode = safeMode
-    end,
-})
-
-local v19 = tbl.Combat:AddLeftGroupbox("Local Player Settings")
-GRP_Combat_LocalPlayer_Settings = v19
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local localPlayer = Players.LocalPlayer
-local flag = false
-local n2 = 50
-local connection = nil
-local tbl3 = {}
-tbl3.f = 0
-tbl3.b = 0
-tbl3.l = 0
-tbl3.r = 0
-local bodyGyro = nil
-local bodyVelocity = nil
-
-local function fn3()
-    local function fn4()
-        local character = localPlayer.Character
-        if not character then
-            return
-        end
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if not humanoid then
-            return
-        end
-        local moveDirection = humanoid.MoveDirection
-        tbl3.f = 0
-        tbl3.b = 0
-        tbl3.l = 0
-        tbl3.r = 0
-
-        if moveDirection.Z < -0.1 then
-            tbl3.f = 1
-        elseif moveDirection.Z > 0.1 then
-            tbl3.b = 1
-        end
-
-        if moveDirection.X < -0.1 then
-            tbl3.l = 1
-        elseif moveDirection.X > 0.1 then
-            tbl3.r = 1
-        end
-    end
-
-    local connection2 = nil
-
-    connection2 = RunService.Heartbeat:Connect(function()
-        if flag then
-            fn4()
-        elseif connection2 then
-            connection2:Disconnect()
-        end
-    end)
-end
-
-local function fn4(arg)
-    flag = arg
-
-    if flag then
-        if not localPlayer.Character then
-            return
-        end
-        local humanoid = localPlayer.Character:FindFirstChildOfClass("Humanoid")
-        local torso
-
-        if localPlayer.Character:FindFirstChild("Torso") then
-            torso = localPlayer.Character.Torso
-        else
-            torso = localPlayer.Character.UpperTorso
-        end
-
-        if not humanoid or not torso then
-            return
-        end
-
-        for i, descendant in ipairs(localPlayer.Character:GetDescendants()) do
-            if descendant:IsA("BasePart") then
-                descendant.CanCollide = false
-                descendant.Massless = true
-            end
-        end
-
-        bodyGyro = Instance.new("BodyGyro", torso)
-        bodyGyro.P = 90000
-        local vector = Vector3.new(9000000000, 9000000000, 9000000000)
-        bodyGyro.maxTorque = vector
-        bodyGyro.cframe = torso.CFrame
-        bodyVelocity = Instance.new("BodyVelocity", torso)
-        local vector2 = Vector3.new(0, 0, 0)
-        bodyVelocity.velocity = vector2
-        local vector3 = Vector3.new(9000000000, 9000000000, 9000000000)
-        bodyVelocity.maxForce = vector3
-        humanoid.PlatformStand = true
-        fn3()
-
-        connection = RunService.Heartbeat:Connect(function()
-            if not flag or not localPlayer.Character then
-                return
-            end
-
-            for i, descendant in ipairs(localPlayer.Character:GetDescendants()) do
-                if descendant:IsA("BasePart") and descendant.CanCollide then
-                    descendant.CanCollide = false
-                end
-            end
-
-            if tbl3.l + tbl3.r == 0 and tbl3.f + tbl3.b == 0 then
-                local vector4 = Vector3.new(0, 0, 0)
-                bodyVelocity.velocity = vector4
-            else
-                local velocity = (workspace.CurrentCamera.CoordinateFrame.lookVector * (tbl3.f + tbl3.b) + (workspace.CurrentCamera.CoordinateFrame * CFrame.new(tbl3.l + tbl3.r, (tbl3.f + tbl3.b) * 0.2, 0).p - workspace.CurrentCamera.CoordinateFrame.p)) * n2
-                bodyVelocity.velocity = velocity
-            end
-
-            bodyGyro.cframe = workspace.CurrentCamera.CoordinateFrame
-        end)
-    else
-        if connection then
-            connection:Disconnect()
-            connection = nil
-        end
-
-        if localPlayer.Character then
-            local humanoid = localPlayer.Character:FindFirstChildOfClass("Humanoid")
-
-            if humanoid then
-                humanoid.PlatformStand = false
-            end
-
-            for i, descendant in ipairs(localPlayer.Character:GetDescendants()) do
-                if descendant:IsA("BasePart") then
-                    descendant.CanCollide = true
-                    descendant.Massless = false
-                end
-            end
-
-            if bodyGyro then
-                bodyGyro:Destroy()
-            end
-
-            if bodyVelocity then
-                bodyVelocity:Destroy()
-            end
-        end
-
-        tbl3 = {f = 0, b = 0, l = 0, r = 0}
-    end
-end
-
-local function fn5(arg)
-    n2 = arg
-end
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Enable_Fly", {
-    Text = "Enable Fly",
-    Default = false,
-    Callback = function(arg)
-        fn4(arg)
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddSlider({
-    Text = "Speed Fly Mode",
-    Min = 10,
-    Max = 200,
-    Default = 50,
-    Rounding = 0,
-    Callback = function(arg)
-        fn5(arg)
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Dash_No_Cooldown", {
-    Text = "Dash No Cooldown",
-    Default = false,
-    Callback = function(dodgeNoCD)
-        getgenv().DodgeNoCD = dodgeNoCD
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Instance_Mink_V3_[_INF_]", {
-    Text = "Instance Mink V3 [ INF ]",
-    Default = false,
-    Callback = function(arg)
-        InfAblities = arg
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Instance_Energy_[_INF_]", {
-    Text = "Instance Energy [ INF ]",
-    Default = false,
-    Callback = function(arg)
-        infEnergy = arg
-
-        if arg and getInfinity_Ability then
-            getInfinity_Ability("Energy", infEnergy)
-        end
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Instance_Soru_[_INF_]", {
-    Text = "Instance Soru [ INF ]",
-    Default = false,
-    Callback = function(infSoru)
-        _G.InfSoru = infSoru
-
-        if infSoru and getInfinity_Ability then
-            getInfinity_Ability("Soru", _G.InfSoru)
-        end
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Instance_Observation_Range_[_INF_]", {
-    Text = "Instance Observation Range [ INF ]",
-    Default = false,
-    Callback = function(infiniteObRange)
-        _G.InfiniteObRange = infiniteObRange
-
-        if infiniteObRange and getInfinity_Ability then
-            getInfinity_Ability("Observation", _G.InfiniteObRange)
-        end
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Ignore_Same_Teams", {
-    Text = "Ignore Same Teams",
-    Default = false,
-    Callback = function(noAimTeam)
-        _G.NoAimTeam = noAimTeam
-    end,
-})
-
-GRP_Combat_LocalPlayer_Settings:AddToggle("Accept_Allies", {
-    Text = "Accept Allies",
-    Default = false,
-    Callback = function(acceptAlly)
-        _G.AcceptAlly = acceptAlly
-    end,
-})
-
-local Sea = tbl.Travel:AddLeftGroupbox("Sea")
-GRP_Travel_Travel_Worlds = Sea
-
-GRP_Travel_Travel_Worlds:AddButton({
-    Text = "Travel Sea 1",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("TravelMain")
-    end,
-})
-
-GRP_Travel_Travel_Worlds:AddButton({
-    Text = "Travel Sea 2",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("TravelDressrosa")
-    end,
-})
-
-GRP_Travel_Travel_Worlds:AddButton({
-    Text = "Travel Sea 3",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("TravelZou")
-    end,
-})
-
-local Island = tbl.Travel:AddLeftGroupbox("Island")
-GRP_Travel_Travel_Island = Island
-Location = {}
-
-for k, child in pairs(workspace._WorldOrigin.Locations:GetChildren()) do
-    table.insert(Location, child.Name)
-end
-
-GRP_Travel_Travel_Island:AddDropdown("Select_Travelling", {
-    Text = "Select Island",
-    Values = Location,
-    Default = 1,
-    Callback = function(island)
-        _G.Island = island
-    end,
-})
-
-GRP_Travel_Travel_Island:AddToggle("Auto_Travel", {
-    Text = "Auto Teleport",
-    Default = false,
-    Callback = function(teleport)
-        local v20, v21, v22, v23, v24, v25, n3
-        n3 = 1
-
-        while true do
-            if n3 == 1 then
-                _G.Teleport = teleport
-
-                if teleport then
-                    n3 = 2
-                else
-                    n3 = 6
-                end
-            elseif n3 == 2 then
-                v20, v21, v22 = pairs(workspace._WorldOrigin.Locations:GetChildren())
-                v23 = v22
-                n3 = 3
-            elseif n3 == 3 then
-                v24, v25 = v20(v21, v23)
-
-                if v24 == nil then
-                    n3 = 6
-                else
-                    n3 = 4
-                end
-            elseif n3 == 4 then
-                v23 = v24
-
-                if v25.Name == _G.Island then
-                    n3 = 5
-                else
-                    n3 = 3
-                end
-            elseif n3 == 5 then
-                wait()
-                _tp(v25.CFrame * CFrame.new(0, 30, 0))
-
-                if _G.Teleport and (not Root or Root.CFrame ~= v25.CFrame) then
-                    n3 = 5
-                else
-                    n3 = 3
-                end
-            elseif n3 == 6 then
-                return
-            end
-        end
-    end,
-})
-
-local Portal = tbl.Travel:AddLeftGroupbox("Portal")
-GRP_Travel_Travel_Portal = Portal
-
-if World1 then
-    Location_Portal = {"Sky", "UnderWater"}
-elseif World2 then
-    Location_Portal = {"SwanRoom", "Cursed Ship"}
-elseif World3 then
-    Location_Portal = {
-        "Castle On The Sea",
-        "Mansion Cafe",
-        "Hydra Teleport",
-        "Canvendish Room",
-        "Temple of Time",
-    }
-end
-
-local v20 = GRP_Travel_Travel_Portal
-local addDropdown = v20.AddDropdown
-local tbl4 = {Text = "Select Portal"}
-local v21 = Location_Portal
-local values = v21 or {}
-tbl4.Values = values
-tbl4.Default = 1
-
-tbl4.Callback = function(islandPt)
-    _G.Island_PT = islandPt
-end
-
-addDropdown(v20, "Select_Portal", tbl4)
-
-GRP_Travel_Travel_Portal:AddButton({
-    Text = "Teleport Portal",
-    Func = function()
-        if _G.Island_PT then
-            pcall(function()
-                replicated.Remotes.CommF_:InvokeServer("requestEntrance", _G.Island_PT)
-            end)
-        end
-    end,
-})
-
-local npc = tbl.Travel:AddLeftGroupbox("NPC")
-GRP_Travel_Travel_NPCs = npc
-
-for k, child in pairs(replicated.NPCs:GetChildren()) do
-    table.insert(NPCList, child.Name)
-end
-
-GRP_Travel_Travel_NPCs:AddDropdown("Select_NPCs", {
-    Text = "Select NPC",
-    Values = NPCList,
-    Default = 1,
-    Callback = function(selectNPC)
-        _G.SelectNPC = selectNPC
-        NPClist = selectNPC
-    end,
-})
-
-GRP_Travel_Travel_NPCs:AddToggle("Auto_Tween_to_NPC", {
-    Text = "Tween to NPC",
-    Default = false,
-    Callback = function(tpNpc)
-        _G.TPNpc = tpNpc
-        _G.TPNpc_Toggle = tpNpc
-
-        if tpNpc then
-            spawn(function()
-                while _G.TPNpc_Toggle do
-                    local v22 = wait
-                    local v23 = Sec
-                    local n3 = v23 or 0.1
-                    v22(n3)
-
-                    pcall(function()
-                        for k, child in pairs(replicated.NPCs:GetChildren()) do
-                            local name = child.Name
-                            local selectNPC = _G.SelectNPC
-                            local v24 = selectNPC or NPClist
-
-                            if name == v24 and child:FindFirstChild("HumanoidRootPart") then
-                                _tp(child.HumanoidRootPart.CFrame)
-                            end
-                        end
-                    end)
-                end
-            end)
-        end
-    end,
-})
-
-local Shop = tbl.Shop:AddLeftGroupbox("Shop")
-GRP_Shop_Shop_Options = Shop
-
-GRP_Shop_Shop_Options:AddButton({
-    Text = "Buy Buso",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyHaki", "Buso")
-    end,
-})
-
-GRP_Shop_Shop_Options:AddButton({
-    Text = "Buy Geppo",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyHaki", "Geppo")
-    end,
-})
-
-GRP_Shop_Shop_Options:AddButton({
-    Text = "Buy Soru",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyHaki", "Soru")
-    end,
-})
-
-GRP_Shop_Shop_Options:AddButton({
-    Text = "Buy Ken",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("KenTalk", "Buy")
-    end,
-})
-
-local v22 = tbl.Shop:AddLeftGroupbox("Fighting Style")
-GRP_Shop_Fighting_Style = v22
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Black Leg",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyBlackLeg")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Electro",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyElectro")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Fishman Karate",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyFishmanKarate")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy DragonClaw",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "DragonClaw", "2")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Superhuman",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuySuperhuman")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Death Step",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyDeathStep")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Sharkman Karate",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuySharkmanKarate")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy ElectricClaw",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyElectricClaw")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy DragonTalon",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyDragonTalon")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy Godhuman",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyGodhuman")
-    end,
-})
-
-GRP_Shop_Fighting_Style:AddButton({
-    Text = "Buy SanguineArt",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuySanguineArt")
-    end,
-})
-
-local Accessories = tbl.Shop:AddLeftGroupbox("Accessories")
-GRP_Shop_Accessory = Accessories
-
-GRP_Shop_Accessory:AddButton({
-    Text = "Buy Tomoe Ring",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Tomoe Ring")
-    end,
-})
-
-GRP_Shop_Accessory:AddButton({
-    Text = "Buy Black Cape",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Black Cape")
-    end,
-})
-
-GRP_Shop_Accessory:AddButton({
-    Text = "Buy Swordsman Hat",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Swordsman Hat")
-    end,
-})
-
-GRP_Shop_Accessory:AddButton({
-    Text = "Buy Bizarre Rifle",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("Ectoplasm", "Buy", 1)
-    end,
-})
-
-GRP_Shop_Accessory:AddButton({
-    Text = "Buy Ghoul Mask",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("Ectoplasm", "Buy", 2)
-    end,
-})
-
-local Weapon = tbl.Shop:AddLeftGroupbox("Weapon")
-GRP_Shop_Weapon_World1 = Weapon
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Cutlass",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Cutlass")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Katana",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Katana")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Iron Mace",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Iron Mace")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Duel Katana",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Duel Katana")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Triple Katana",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Triple Katana")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Pipe",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Pipe")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Dual-Headed Blade",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Dual-Headed Blade")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Bisento",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Bisento")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Soul Cane",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Soul Cane")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Slingshot",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Slingshot")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Musket",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Musket")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Dual Flintlock",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Dual Flintlock")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Flintlock",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Flintlock")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Refined Flintlock",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Refined Flintlock")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Cannon",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BuyItem", "Cannon")
-    end,
-})
-
-GRP_Shop_Weapon_World1:AddButton({
-    Text = "Buy Kabucha",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Slingshot", "2")
-    end,
-})
-
-local Fragment = tbl.Shop:AddLeftGroupbox("Fragment")
-GRP_Shop_Fragments_shop = Fragment
-
-GRP_Shop_Fragments_shop:AddButton({
-    Text = "Buy Refund Stats",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Refund", "2")
-    end,
-})
-
-GRP_Shop_Fragments_shop:AddButton({
-    Text = "Buy Reroll Race",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("BlackbeardReward", "Reroll", "2")
-    end,
-})
-
-GRP_Shop_Fragments_shop:AddButton({
-    Text = "Buy Ghoul Race",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("Ectoplasm", " Change", 4)
-    end,
-})
-
-GRP_Shop_Fragments_shop:AddButton({
-    Text = "Buy Cyborg Race (2.5k)",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("CyborgTrainer", " Buy")
-    end,
-})
-
-GRP_Shop_Fragments_shop:AddButton({
-    Text = "Buy Draco Race",
-    Func = function()
-        task.spawn(function()
-            _tp(CFrame.new(5814.42724609375, 1208.3267822265625, 884.5785522460938))
-            local vector = Vector3.new(5814.42724609375, 1208.3267822265625, 884.5785522460938)
-
-            repeat
-                task.wait()
-            until plr.Character and plr.Character.HumanoidRootPart and (plr.Character.HumanoidRootPart.Position - vector).Magnitude < 1
-
-            replicated.Modules.Net:FindFirstChild("RF/InteractDragonQuest"):InvokeServer(unpack({{NPC = "Dragon Wizard", Command = "DragonRace"}}))
-        end)
-    end,
-})
-
-local Server = tbl.Misc:AddLeftGroupbox("Server")
-GRP_Misc_Server_Function = Server
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Redeem All Codes",
-    Func = function()
-        local tbl5 = {
-            "LIGHTNINGABUSE",
-            "1LOSTADMIN",
-            "ADMINFIGHT",
-            "GIFTING_HOURS",
-            "NOMOREHACK",
-            "BANEXPLOIT",
-            "WildDares",
-            "BossBuild",
-            "GetPranked",
-            "EARN_FRUITS",
-            "SUB2GAMERROBOT_RESET1",
-            "KITT_RESET",
-            "Bignews",
-            "CHANDLER",
-            "Fudd10",
-            "fudd10_v2",
-            "Sub2UncleKizaru",
-            "FIGHT4FRUIT",
-            "kittgaming",
-            "TRIPLEABUSE",
-            "Sub2CaptainMaui",
-            "Sub2Fer999",
-            "Enyu_is_Pro",
-            "Magicbus",
-            "JCWK",
-            "Starcodeheo",
-            "Bluxxy",
-            "SUB2GAMERROBOT_EXP1",
-            "Sub2NoobMaster123",
-            "Sub2Daigrock",
-            "Axiore",
-            "TantaiGaming",
-            "StrawHatMaine",
-            "Sub2OfficialNoobie",
-            "TheGreatAce",
-            "JULYUPDATE_RESET",
-            "ADMINHACKED",
-            "SEATROLLING",
-            "24NOADMIN",
-            "ADMIN_TROLL",
-            "NEWTROLL",
-            "SECRET_ADMIN",
-            "staffbattle",
-            "NOEXPLOIT",
-            "NOOB2ADMIN",
-            "CODESLIDE",
-            "fruitconcepts",
-            "krazydares",
-        }
-
-        local ReplicatedStorage = game:GetService("ReplicatedStorage")
-        local remotes = ReplicatedStorage:WaitForChild("Remotes")
-        local redeem = remotes:FindFirstChild("Redeem")
-        if not redeem then
-            return
-        end
-
-        for i, v23 in ipairs(tbl5) do
-            task.wait(0)
-
-            pcall(function()
-                if redeem.InvokeServer then
-                    redeem:InvokeServer(v23)
-                else
-                    redeem:FireServer(v23)
-                end
-            end)
-        end
-    end,
-})
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Rejoin Server",
-    Func = function()
-        game:GetService("TeleportService"):Teleport(game.PlaceId, game.Players.LocalPlayer)
-    end,
-})
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Hop Server",
-    Func = function()
-        task.spawn(function()
-            local HttpService = game:GetService("HttpService")
-            local TeleportService = game:GetService("TeleportService")
-            local placeId = game.PlaceId
-            local Players2 = game:GetService("Players")
-
-            local ok, result = pcall(function()
-                local response = game:HttpGet("https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Asc&limit=100")
-                return HttpService:JSONDecode(response).data
-            end)
-
-            if ok and result then
-                local id = nil
-
-                for k, v23 in pairs(result) do
-                    if v23.playing < v23.maxPlayers then
-                        id = v23.id
-                    end
-                end
-
-                if id then
-                    pcall(function()
-                        TeleportService:TeleportToPlaceInstance(placeId, id, Players2.LocalPlayer)
-                    end)
-                end
-            end
-        end)
-    end,
-})
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Hop to Lowest Players",
-    Func = function()
-        local HttpService = game:GetService("HttpService")
-        local TeleportService = game:GetService("TeleportService")
-        local placeId = game.PlaceId
-        local str = "https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Asc&limit=100"
-
-        local function fn6(arg)
-            local v23 = game
-            local httpGet = v23.HttpGet
-            local str2 = arg and "&cursor=" .. arg or ""
-            local v24 = httpGet(v23, str .. str2)
-            return HttpService:JSONDecode(v24)
-        end
-
-        local nextPageCursor = nil
-        local v23, v24
-
-        repeat
-            v23 = fn6(nextPageCursor)
-            v24 = v23.data[1]
-            nextPageCursor = v23.nextPageCursor
-        until v24
-
-        TeleportService:TeleportToPlaceInstance(placeId, v24.id, plr)
-    end,
-})
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Hop to Lowest Pings Server",
-    Func = function()
-        local HttpService = game:GetService("HttpService")
-        local TeleportService = game:GetService("TeleportService")
-        local Stats2 = game:GetService("Stats")
-        local placeId = game.PlaceId
-
-        local v23 = (function(arg, arg2)
-            local str = string.format("https://games.roblox.com/v1/games/%d/servers/Public?limit=%d", arg, arg2)
-
-            local ok, result = pcall(function()
-                return HttpService:JSONDecode(game:HttpGet(str))
-            end)
-
-            if ok and result and result.data then
-                return result.data
-            end
-            return nil
-        end)(placeId, 100)
-
-        if not v23 then
-            return
-        end
-        local v24 = v23[1]
-
-        for k, v25 in pairs(v23) do
-            if v25.ping < v24.ping and v25.playing < v25.maxPlayers then
-                v24 = v25
-            end
-        end
-
-        local valueString = Stats2.Network.ServerStatsItem["Data Ping"]:GetValueString()
-
-        if tonumber(valueString:match("(%d+)")) >= 100 then
-            TeleportService:TeleportToPlaceInstance(placeId, v24.id)
-        end
-    end,
-})
-
-GRP_Misc_Server_Function:AddInput("Input_Job_Id", {
-    Text = "Input Job Id",
-    Default = "",
-    Placeholder = "Job ID",
-    Callback = function(rechat)
-        _G.Rechat = rechat
-    end,
-})
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Teleport [Job ID]",
-    Func = function()
-        if _G.Rechat and _G.Rechat ~= "" then
-            game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, _G.Rechat, plr)
-        end
-    end,
-})
-
-GRP_Misc_Server_Function:AddButton({
-    Text = "Copy JobID",
-    Func = function()
-        setclipboard(tostring(game.JobId))
-    end,
-})
-
-local gui = tbl.Misc:AddLeftGroupbox("GUI")
-GRP_Misc_Player_Gui_Others = gui
-
-GRP_Misc_Player_Gui_Others:AddButton({
-    Text = "Open Awakenings Expert",
-    Func = function()
-        if plr and plr.PlayerGui and plr.PlayerGui.Main and plr.PlayerGui.Main:FindFirstChild("AwakeningToggler") then
-            plr.PlayerGui.Main.AwakeningToggler.Visible = true
-        end
-    end,
-})
-
-GRP_Misc_Player_Gui_Others:AddButton({
-    Text = "Open Title Selection",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("getTitles", true)
-
-        if plr and plr.PlayerGui and plr.PlayerGui.Main and plr.PlayerGui.Main:FindFirstChild("Titles") then
-            plr.PlayerGui.Main.Titles.Visible = true
-        end
-    end,
-})
-
-local Disable_Chat_GUI = GRP_Misc_Player_Gui_Others:AddToggle("Disable_Chat_GUI", {
-    Text = "Disable Chat GUI",
-    Default = false,
-    Callback = function(rechat)
-        _G.Rechat = rechat
-        local StarterGui = game:GetService("StarterGui")
-
-        if _G.Rechat == true then
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
-        else
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true)
-        end
-    end,
-})
-
-DisbleChat = Disable_Chat_GUI
-
-local Disable_Leader_Board_GUI = GRP_Misc_Player_Gui_Others:AddToggle("Disable_Leader_Board_GUI", {
-    Text = "Disable Leader Board GUI",
-    Default = false,
-    Callback = function(arg)
-        ReLeader = arg
-        local StarterGui = game:GetService("StarterGui")
-
-        if ReLeader == true then
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
-        else
-            StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, true)
-        end
-    end,
-})
-
-DisbleLeaderB = Disable_Leader_Board_GUI
-local v23 = tbl.Misc:AddLeftGroupbox("Boost FPS")
-GRP_Misc_Graphics_Haki_Stats = v23
-
-local Turn_on_RTX_Mode = GRP_Misc_Graphics_Haki_Stats:AddToggle("Turn_on_RTX_Mode", {
-    Text = "Turn on RTX Mode",
-    Default = false,
-    Callback = function(rtxMode)
-        _G.RTXMode = rtxMode
-        local lighting = game.Lighting
-
-        for k, child in pairs(lighting:GetChildren()) do
-            if child.Name == "RTXColorCorrection" or child.Name == "RTXTint" then
-                child:Destroy()
-            end
-        end
-
-        if _G.RTXMode then
-            local colorCorrectionEffect = Instance.new("ColorCorrectionEffect", lighting)
-            colorCorrectionEffect.Name = "RTXColorCorrection"
-            local colorCorrectionEffect2 = Instance.new("ColorCorrectionEffect", lighting)
-            colorCorrectionEffect2.Name = "RTXTint"
-            OldAmbient = lighting.Ambient
-            OldBrightness = lighting.Brightness
-            OldColorShift_Top = lighting.ColorShift_Top
-            colorCorrectionEffect.Brightness = 0.176
-            colorCorrectionEffect.Contrast = 0.39
-            colorCorrectionEffect.TintColor = Color3.fromRGB(217, 145, 57)
-            colorCorrectionEffect2.TintColor = Color3.fromRGB(217, 145, 57)
-            lighting.FogEnd = 999
-
-            spawn(function()
-                while _G.RTXMode do
-                    wait()
-                    lighting.Ambient = Color3.fromRGB(33, 33, 33)
-                    lighting.Brightness = 0.3
-                    if not _G.RTXMode then
-                        break
-                    end
-
-                    if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") and not plr.Character.HumanoidRootPart:FindFirstChild("RTXPointLight") then
-                        local pointLight = Instance.new("PointLight")
-                        pointLight.Name = "RTXPointLight"
-                        pointLight.Parent = plr.Character.HumanoidRootPart
-                        pointLight.Range = 15
-                        pointLight.Color = Color3.fromRGB(217, 145, 57)
-                    end
-                end
-            end)
-        else
-            pcall(function()
-                if OldAmbient then
-                    lighting.Ambient = OldAmbient
-                end
-
-                if OldBrightness then
-                    lighting.Brightness = OldBrightness
-                end
-
-                if OldColorShift_Top then
-                    lighting.ColorShift_Top = OldColorShift_Top
-                end
-
-                lighting.FogEnd = 2500
-            end)
-
-            for k, child in pairs(lighting:GetChildren()) do
-                if child.Name == "RTXColorCorrection" or child.Name == "RTXTint" then
-                    child:Destroy()
-                end
-            end
-
-            if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                local rtxPointLight = plr.Character.HumanoidRootPart:FindFirstChild("RTXPointLight")
-
-                if rtxPointLight then
-                    rtxPointLight:Destroy()
-                end
-            end
-        end
-    end,
-})
-
-rtxM = Turn_on_RTX_Mode
-
-GRP_Misc_Graphics_Haki_Stats:AddButton({
-    Text = "Turn on Fast Mode",
-    Func = function()
-        local v24 = next
-        local descendants, v25 = workspace:GetDescendants()
-
-        for k, v26 in v24, descendants, v25 do
-            if table.find(Past, v26.ClassName) then
-                v26.Material = "Plastic"
-            end
-        end
-    end,
-})
-
-GRP_Misc_Graphics_Haki_Stats:AddButton({
-    Text = "Turn on Low CPU",
-    Func = function()
-        if LowCpu then
-            LowCpu()
-        end
-    end,
-})
-
-GRP_Misc_Graphics_Haki_Stats:AddButton({
-    Text = "Remove Sky Fog",
-    Func = function()
-        for k, child in pairs(game.Lighting:GetChildren()) do
-            if child.Name == "Sky" or child.Name == "LightingLayers" or child.Name == "SeaTerrorCC" or child.Name == "FantasySky" then
-                child:Destroy()
-            end
-        end
-    end,
-})
-
-local Other = tbl.Misc:AddLeftGroupbox("Other")
-GRP_Misc_Configure_God = Other
-
-GRP_Misc_Configure_God:AddButton({
-    Text = "Rain Fruits (Client)",
-    Func = function()
-        if replicated:FindFirstChild("Assets") and replicated.Assets:FindFirstChild("Models") then
-            local children = replicated.Assets.Models:GetChildren()
-
-            for k, child in pairs(children) do
-                if child:IsA("Model") and child.Name ~= "IceSpikes4" then
-                    local clone = child:Clone()
-                    clone.Parent = workspace
-
-                    if clone:FindFirstChild("Float") then
-                        clone.Float:Destroy()
-                    end
-
-                    if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                        clone:SetPrimaryPartCFrame(CFrame.new(plr.Character.HumanoidRootPart.Position + Vector3.new(math.random(-50, 50), 100, math.random(-50, 50))))
-                    end
-                end
-            end
-        end
-    end,
-})
-
-local Turn_on_Full_Bright = GRP_Misc_Configure_God:AddToggle("Turn_on_Full_Bright", {
-    Text = "Turn on Full Bright",
-    Default = false,
-    Callback = function(selectDN)
-        _G.SelectDN = selectDN
-
-        if selectDN then
-            Lighting.Ambient = Color3.new(1, 1, 1)
-            Lighting.ColorShift_Bottom = Color3.new(1, 1, 1)
-            Lighting.ColorShift_Top = Color3.new(1, 1, 1)
-        else
-            Lighting.Ambient = Color3.new(0, 0, 0)
-            Lighting.ColorShift_Bottom = Color3.new(0, 0, 0)
-            Lighting.ColorShift_Top = Color3.new(0, 0, 0)
-        end
-    end,
-})
-
-briggt1 = Turn_on_Full_Bright
-
-GRP_Misc_Configure_God:AddButton({
-    Text = "Turn on increase Boats",
-    Func = function()
-        local v24, v25, v26 = pairs(workspace.Boats:GetChildren())
-        local v27 = v26
-        local v28 = v24
-        local v29 = v25
-
-        while true do
-            local v30, v31 = v28(v29, v27)
-            if v30 == nil then
-                break
-            end
-            v27 = v30
-
-            if tostring(v31.Owner.Value) == tostring(plr.Name) then
-                for k, descendant in pairs(v31:GetDescendants()) do
-                    if descendant:IsA("VehicleSeat") then
-                        descendant.MaxSpeed = 350
-                        descendant.Torque = 0.2
-                        descendant.TurnSpeed = 5
-                        descendant.HeadsUpDisplay = true
-                    end
-                end
-
-                v27 = v30
-            end
-        end
-    end,
-})
-
-GRP_Misc_Configure_God:AddButton({
-    Text = "Set Pirate Team",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("SetTeam", "Pirates")
-    end,
-})
-
-GRP_Misc_Configure_God:AddButton({
-    Text = "Set Marine Team",
-    Func = function()
-        replicated.Remotes.CommF_:InvokeServer("SetTeam", "Marines")
-    end,
-})
-
-local Unlock_All_Portals = GRP_Misc_Configure_God:AddToggle("Unlock_All_Portals", {
-    Text = "Unlock All Portals",
-    Default = false,
-    Callback = function(portalUnLock)
-        _G.PortalUnLock = portalUnLock
-    end,
-})
-
-UnPortal = Unlock_All_Portals
-
-HakiSt = {
-    "State 0",
-    "State 1",
-    "State 2",
-    "State 3",
-    "State 4",
-    "State 5",
-}
-
-local Select_Haki_States = GRP_Misc_Configure_God:AddDropdown("Select_Haki_States", {
-    Text = "Select Haki States",
-    Values = HakiSt,
-    Default = 1,
-    Callback = function(selectStateHaki)
-        _G.SelectStateHaki = selectStateHaki
-    end,
-})
-
-HakiStat = Select_Haki_States
-
-GRP_Misc_Configure_God:AddButton({
-    Text = "ChangeBusoStage",
-    Func = function()
-        local v24 = ({
-            ["State 0"] = 0,
-            ["State 1"] = 1,
-            ["State 2"] = 2,
-            ["State 3"] = 3,
-            ["State 4"] = 4,
-            ["State 5"] = 5,
-        })[_G.SelectStateHaki]
-
-        local n3 = v24 or 0
-        replicated.Remotes.CommF_:InvokeServer("ChangeBusoStage", n3)
-    end,
-})
-
-local Select_Time = GRP_Misc_Configure_God:AddDropdown("Select_Time", {
-    Text = "Select Time",
-    Values = {"Day", "Night"},
-    Default = 1,
-    Callback = function(selectDN)
-        _G.SelectDN = selectDN
-    end,
-})
-
-DayN = Select_Time
-
-local Turn_on_Time = GRP_Misc_Configure_God:AddToggle("Turn_on_Time", {
-    Text = "Turn on Time",
-    Default = false,
-    Callback = function(daylightN)
-        _G.daylightN = daylightN
-    end,
-})
-
-dayornight = Turn_on_Time
-
-local Turn_on_Walk_on_Water = GRP_Misc_Configure_God:AddToggle("Turn_on_Walk_on_Water", {
-    Text = "Turn on Walk on Water",
-    Default = false,
-    Callback = function(walkWaterPart)
-        _G.WalkWater_Part = walkWaterPart
-
-        pcall(function()
-            if _G.WalkWater_Part then
-                game:GetService("Workspace").Map["WaterBase-Plane"].Size = Vector3.new(1000, 112, 1000)
-            else
-                game:GetService("Workspace").Map["WaterBase-Plane"].Size = Vector3.new(1000, 80, 1000)
-            end
-        end)
-    end,
-})
-
-walkWater = Turn_on_Walk_on_Water
-
-local Turn_on_Ice_Walk = GRP_Misc_Configure_God:AddToggle("Turn_on_Ice_Walk", {
-    Text = "Turn on Ice Walk",
-    Default = false,
-    Callback = function(walkWater_)
-        _G.WalkWater = walkWater_
-    end,
-})
-
-iceWalk = Turn_on_Ice_Walk
-
-lib:Notify({
-    Title = "RealCoolBlox",
-    Description = "RealCoolBlox comeback",
-    Icon = "rbxassetid://5009915795",
-    Duration = 5,
-})
+                workspace.Camera.CameraSubject = plr.Character
